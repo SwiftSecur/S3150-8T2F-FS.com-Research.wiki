@@ -1,6 +1,6 @@
 # Introduction
 
-`Note: This page is reserved for the full research write up, there are a number of vulnerabilities yet to go through responsible disclosure, as such this page has been restricted to only the Introduction. Full details will be released soon.`
+### Note: This page is reserved for the full research write up, there are a number of vulnerabilities yet to go through responsible disclosure, as such this page has been restricted to only the Introduction. Full details will be released soon.
 
 The aim of this research was to identify security based issues within a range of switches manufactured by 'FS.COM Innovation LTD'. After working with several of the vendors enterprise level switches a number of quirks were noted within the web GUI administrative interface, CLI and firmware packaging that warranted further inspection under research conditions.
 
