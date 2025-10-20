@@ -20,7 +20,7 @@ The specifications from the device are outlined below and are take directly from
 
 https://www.fs.com/uk/products/163157.html
 
-<img width="1252" height="565" alt="image" src="https://github.com/user-attachments/assets/d419fc83-c6c7-437b-8c58-086a574d23dd" />
+<img alt="image" src="https://github.com/user-attachments/assets/d419fc83-c6c7-437b-8c58-086a574d23dd" />
 
 The firmware version used for this research was version 2.2.0D Build 118101. This was the current public release at the time of starting the research.
 
