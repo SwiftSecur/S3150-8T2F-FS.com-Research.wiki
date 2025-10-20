@@ -7,7 +7,7 @@ The vulnerability was only tested and verified on the FS S3150-8T2F switch, runn
 ### Credit
 
 * Discovered by Toby Moss
-* [some.url](https://github.com/whitewhale-dmb/Vulnerability-Research/tree/main/CVE-2025-25625)
+* https://github.com/whitewhale-dmb/Vulnerability-Research/tree/main/CVE-2025-25625
 
 ### Affected Versions
 
