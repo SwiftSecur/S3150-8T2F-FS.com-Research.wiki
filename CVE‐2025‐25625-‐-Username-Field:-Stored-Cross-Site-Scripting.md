@@ -11,7 +11,7 @@ The vulnerability was only tested and verified on the FS S3150-8T2F switch, runn
 
 ### Affected Versions
 
-* All versions before 2.2.0D Build 135103
+* Version 2.2.0D Build 135103
 
 ### Patch Information
 
