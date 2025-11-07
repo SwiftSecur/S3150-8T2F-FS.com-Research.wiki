@@ -14,7 +14,7 @@ The rationale for the research was to provide security based assurances on the u
 
 The target device used for this initial piece of research was a model from the vendors entry level range: S3150-8T2F
 
-<img width="563" height="270" alt="image" src="https://github.com/user-attachments/assets/76e17707-899b-4ef9-9f27-3e419c233c97" />
+<img alt="image" src="https://github.com/user-attachments/assets/76e17707-899b-4ef9-9f27-3e419c233c97" />
 
 The specifications from the device are outlined below and are take directly from the vendors page at the following URL:
 
