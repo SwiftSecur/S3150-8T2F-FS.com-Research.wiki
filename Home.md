@@ -30,11 +30,11 @@ The current latest version of the firmware can be found on the vendors product p
 
 The firmware provided directly from download off the vendors sits is a raw data file and has a file size of 4.9M, throughout this research it has been renamed to Switch.bin for ease of use.
 
-<img width="576" height="245" alt="image" src="https://github.com/user-attachments/assets/8258cd4e-0704-443d-83f1-f533e11141b0" />
+<img alt="image" src="https://github.com/user-attachments/assets/8258cd4e-0704-443d-83f1-f533e11141b0" />
 
 Starting with a simple review of the firmware using binwalk we quickly see the tool has trouble with identifying anything meaningful within the firmware, there are no distinct file systems visible and we end up with what appears to be the detection of multiple 'RAR archives'. Although these are likely to be false positives the offsets may still be of some use.
 
-<img width="1904" height="1014" alt="image" src="https://github.com/user-attachments/assets/2ba2014d-0fe3-4bcf-80e2-f26d61c7f17a" />
+<img alt="image" src="https://github.com/user-attachments/assets/2ba2014d-0fe3-4bcf-80e2-f26d61c7f17a" />
 
 Multiple attempts were made from here to extract the 'archives' using common compression/decompression tools, in the off chance these might be RAR files or even 'part' files that we could combine. We firstly attempted to join them as 'parts' and extract the resulting files:
 
@@ -62,7 +62,7 @@ We ended up doing the following to take the chunks, unrar them before eventually
 
 When the full_firmware.bin file had been constructed, we once again ran binwalk over the resultant file:
 
-<img width="1717" height="842" alt="image" src="https://github.com/user-attachments/assets/d6ec6dbb-1d7c-4cf0-89dd-5772abcdfcbc" />
+<img  alt="image" src="https://github.com/user-attachments/assets/d6ec6dbb-1d7c-4cf0-89dd-5772abcdfcbc" />
 
 As we can see this approach enabled binwalk to at least identify something more interesting. The first observation to make is that during this and other iterations of carving out the firmware, there was never a reference to a file system of any sort which was somewhat unusual; however reading the first line of output we get our first meaningful bit of information: 'VxWorks WIND kernel version 2.10'.
 
@@ -95,29 +95,29 @@ There are obviously thousands of interesting strings one can search for that wou
 
 We start with a quick check for details on potential shell access routes:
 
-<img width="754" height="107" alt="image" src="https://github.com/user-attachments/assets/503e4313-95ee-45fb-bc76-16bdcc91a3f2" />
+<img  alt="image" src="https://github.com/user-attachments/assets/503e4313-95ee-45fb-bc76-16bdcc91a3f2" />
 
 The top result here is quite telling, and looks like we might have reference to a Realtek diagnosis shell, this might make for a good target later on, but for now gives us another thing to confirm:
 
-<img width="755" height="283" alt="image" src="https://github.com/user-attachments/assets/898bf0ff-0cfa-4293-9f58-c150f5e22cb3" />
+<img  alt="image" src="https://github.com/user-attachments/assets/898bf0ff-0cfa-4293-9f58-c150f5e22cb3" />
 
 As we can see, this device is pretty realtek heavy as suspected. The top result again making reference to a 'realtek shell mode'. I was curious as to what 'inter' meant, It's not something I could find reference to but I suspected it might be a typo and perhaps meant to read 'enter'.
 
 Next up I checked for other evidence of a 'diagnosis' type of interface/mode:
 
-<img width="753" height="392" alt="image" src="https://github.com/user-attachments/assets/e76a79a3-556c-4ca8-a6cd-f3aa3f35404d" />
+<img  alt="image" src="https://github.com/user-attachments/assets/e76a79a3-556c-4ca8-a6cd-f3aa3f35404d" />
 
 Again we get some nice hits here that not only give us commands to run on the CLI but also the command descriptions. The reference to a diagnosis 'mode' in particular points toward this having potential to be some form of factory/vendor access.
 
 Beyond this, there seemed to be a number of references to certificates and private keys throughout the binary that we observed in out binwalk output. We wrote a small script in python to search through any offsets where these were identified to extract and then move them to a new directory for inspection:
 
-<img width="1300" height="78" alt="image" src="https://github.com/user-attachments/assets/abc315dc-9458-4ab6-b869-0d253b8fa98a" />
+<img alt="image" src="https://github.com/user-attachments/assets/abc315dc-9458-4ab6-b869-0d253b8fa98a" />
 
 This resulted in 6 visible and complete PEM files. Several of these pairs appear to be used simply for signing purposes, others are for default HTTPs connectivity. We were hopeful some of these might be usable for authentication either to SSH or similar services but attempts to reuse any of these keys for any such purposes failed repeatedly.
 
 One PEM file did have an identity field filled out (the others did not) that hinted at it's use in MQTT communications, the client certificate here would indicate it's use for authentication by an MQTT client to a server service.
 
-<img width="833" height="622" alt="image" src="https://github.com/user-attachments/assets/21417e0a-59c5-4c8f-88a8-553922966a80" />
+<img alt="image" src="https://github.com/user-attachments/assets/21417e0a-59c5-4c8f-88a8-553922966a80" />
 
 It is not clear however how or where this would be used; within the firmware webGUI and CLi there is no reference to MQTT functionality for this particular switch (at the higher user levels anyway, more on this later). It could be a default/placeholder certificate included in the OS that is never actually used for anything. We will conduct further research in this area in the future, but for now this is somewhat of a dead end for our goals.
 
@@ -127,7 +127,7 @@ When reviewing the kernel.bin file with strings, one of the early data gathering
 
 FS.com are known to whitelabel such hardware so we suspected this might make for an interesting initial search term:
 
-<img width="864" height="482" alt="image" src="https://github.com/user-attachments/assets/b1ccfa5c-ba4e-4e82-81d6-0f1cdee20cc0" />
+<img  alt="image" src="https://github.com/user-attachments/assets/b1ccfa5c-ba4e-4e82-81d6-0f1cdee20cc0" />
 
 There are some interesting bits of data here for us to note, immediately the following result appeared of interest:
 
@@ -165,33 +165,33 @@ This looks for all the world like a password of some sort, perhaps for the earli
 
 SSH access to the host will be very familiar to anyone who has ever configured a switch. The commands feel very much aligned with Cisco IOS in places and on entry using the default admin/admin credentials we are presented with a simple basic level of menu:
 
-<img width="834" height="500" alt="image" src="https://github.com/user-attachments/assets/9c9c03d0-e98d-4845-bead-b7621bba2e9b" />
+<img alt="image" src="https://github.com/user-attachments/assets/9c9c03d0-e98d-4845-bead-b7621bba2e9b" />
 
 I wondered if we could get to the previously identified diagnosis or realtek shells from this menu, however both were 'unknown commands' from here.
 
 Elevating our priviledges with 'enable' drops us into a much more interesting location with more features:
 
-<img width="833" height="715" alt="image" src="https://github.com/user-attachments/assets/0b76e2f6-2ed2-4acf-b62b-3ddc0e77bf52" />
+<img  alt="image" src="https://github.com/user-attachments/assets/0b76e2f6-2ed2-4acf-b62b-3ddc0e77bf52" />
 
 What we see here immediately is a reference to helpful commands such as `more` and `dir` by the descriptions we can see these might help us identify what is being stored locally:
 
-<img width="1030" height="262" alt="image" src="https://github.com/user-attachments/assets/2151e28b-ae5f-4e41-a451-7416f2003301" />
+<img  alt="image" src="https://github.com/user-attachments/assets/2151e28b-ae5f-4e41-a451-7416f2003301" />
 
 First we tried extracted these to an external FTP server for review, there is a handy built in command called `copy` that provides such functionality:
 
-<img width="1032" height="215" alt="image" src="https://github.com/user-attachments/assets/9153be85-eb12-4bc8-8ed9-da2186c9c148" />
+<img  alt="image" src="https://github.com/user-attachments/assets/9153be85-eb12-4bc8-8ed9-da2186c9c148" />
 
 While this allowed us to copy off the startup-config, it prevented us copying out things like the Switch.bin and web.wrp files due to issues with file permissions.
 
 There is another issue here that those with a keen eye may have spotted:
 
-<img width="165" height="90" alt="image" src="https://github.com/user-attachments/assets/1ca29165-0c93-4f97-b3f8-01d14e098c13" />
+<img  alt="image" src="https://github.com/user-attachments/assets/1ca29165-0c93-4f97-b3f8-01d14e098c13" />
 
 The files listed via the `dir` command are numbered. But, where are numbers 2 and 3!?. The assumption here is there may be some protected or sensitive files lurking here the vendor does not really want us to find, but there was no visible/legitimate way of listing these files directly.
 
 However, by using the `copy` command once again, there is an option to copy files from flash memory, and by appending a `?` to the end of the command it turns out we can get a full directory listing, including the hidden files!
 
-<img width="1024" height="119" alt="image" src="https://github.com/user-attachments/assets/c4e325ec-f350-40ac-85bc-c1ca5226f73c" />
+<img  alt="image" src="https://github.com/user-attachments/assets/c4e325ec-f350-40ac-85bc-c1ca5226f73c" />
 
 At this point in time however, we should note that `copy` still prevents us from extracting these files. We will come back to this later, but as a baseline, this gives us a really good starting point; if we have file names and locations, this means when/if we uncover more issues that allow us to access these files, we at least have something to aim at.
 
@@ -201,7 +201,7 @@ Lets now turn our attention back to the two 'shell' features we noted right at t
 
 What we did have access to was the `diagnosis` command. There is no reference to this within the CLi reference guide or other documentation from the vendor, there are references to diagnosis controls but not this mysterious command directly. If we add the help `?` to the end it suddenly gets very interesting!
 
-<img width="1035" height="117" alt="image" src="https://github.com/user-attachments/assets/d8ee11cb-3a69-4750-847c-dc57b5d89a64" />
+<img  alt="image" src="https://github.com/user-attachments/assets/d8ee11cb-3a69-4750-847c-dc57b5d89a64" />
 
 From this output seemingly the diagnosis command is expecting a password, we tried all the default ones we had as well as all the strings we had already extracted with no success. so this clearly needed some further investigation.
 
@@ -213,23 +213,23 @@ strings kernel.bin | grep -E '^[a-zA-Z0-9]+(:[a-zA-Z0-9]+){5,9}$'
 
 The results were interesting:
 
-<img width="716" height="53" alt="image" src="https://github.com/user-attachments/assets/391926a9-844e-4360-aa50-6623414d225b" />
+<img  alt="image" src="https://github.com/user-attachments/assets/391926a9-844e-4360-aa50-6623414d225b" />
 
 If we cross reference this string in a hex editor as its a bit easier to see the whole picture, we can see its pretty close to the sections of firmware that control the diagnosis mode as well and is most likely to be a hard coded password.
 
-<img width="1852" height="305" alt="image" src="https://github.com/user-attachments/assets/c2bf8138-2cb4-43e6-86bc-63db61991dbd" />
+<img  alt="image" src="https://github.com/user-attachments/assets/c2bf8138-2cb4-43e6-86bc-63db61991dbd" />
 
 If we then use that password to authenticate to the diagnosis mode as per the help commands instructions, we get dropped into a diagnostics shell which retains much of the functionality as before, but with a large number of added extra features:
 
-<img width="765" height="675" alt="image" src="https://github.com/user-attachments/assets/69e81be5-002d-4513-a3ad-efc4eab8d2d9" />
+<img  alt="image" src="https://github.com/user-attachments/assets/69e81be5-002d-4513-a3ad-efc4eab8d2d9" />
 
 While this gives us total control over the device, it also exposes some of the hidden functionality we saw referenced right at the start, the much sought after realtek shell mode!
 
-<img width="766" height="249" alt="image" src="https://github.com/user-attachments/assets/85753160-fe19-45ce-8cc3-15283a7b2e32" />
+<img  alt="image" src="https://github.com/user-attachments/assets/85753160-fe19-45ce-8cc3-15283a7b2e32" />
 
 Jumping into this mode gives us yet more control of the fundamental bare bones of the device, the prompt you may note tallies directly with out initial strings output too:
 
-<img width="768" height="876" alt="image" src="https://github.com/user-attachments/assets/7f563fd0-7cea-4180-b9ee-83da3fa15a12" />
+<img  alt="image" src="https://github.com/user-attachments/assets/7f563fd0-7cea-4180-b9ee-83da3fa15a12" />
 
 While this is less than ideal, we should note this is behind several layers of authentication, even if the final layer's credentials are totally exposed by some really simple string commands, the most we can achieve here thus far is enumeration of files on the operating system and gain access to an undocumented and hidden set of diagnostic low level shells.
 
@@ -237,15 +237,15 @@ While this is less than ideal, we should note this is behind several layers of a
 
 Moving on to the Web based administrative GUI we are presented with a very simplistic dashboard, we used the admin/admin defaults here to authenticate just to get a lay of the land:
 
-<img width="1904" height="878" alt="image" src="https://github.com/user-attachments/assets/5798989a-24f0-476f-a6d9-0f2e3f26c8ce" />
+<img  alt="image" src="https://github.com/user-attachments/assets/5798989a-24f0-476f-a6d9-0f2e3f26c8ce" />
 
 One of the first pages of note is the 'System Management' page named ios.asp. This is used to backup files and update the system:
 
-<img width="956" height="681" alt="image" src="https://github.com/user-attachments/assets/92dbc942-dd9e-4f68-8c43-461f240debec" />
+<img  alt="image" src="https://github.com/user-attachments/assets/92dbc942-dd9e-4f68-8c43-461f240debec" />
 
 As you may note the Switch.bin filename has an attribute set to readonly. This sets alarm bells ringing almost immediately, so we open up burpsuite, intercept the POST request and immediately note the structure of the request, there is a lot going on here to be concerned about, but one thing at a time!
 
-<img width="1250" height="344" alt="image" src="https://github.com/user-attachments/assets/b1e81ed2-c3fe-4c4b-ac0a-db63c390369b" />
+<img  alt="image" src="https://github.com/user-attachments/assets/b1e81ed2-c3fe-4c4b-ac0a-db63c390369b" />
 
 We found that simply changing the value of the `file_name` variable here to any other file stored in flash memory would result in us being able to download said file. This included the 'protected' files we noted earlier on. The earlier filename enumeration via the CLI was vital to uncovering this and a good reason why we gave that some time before returning attention to the web application front end.
 
@@ -287,15 +287,15 @@ http://192.168.1.1/logo.asp?button=AndyCookieTheft%22%3C/script%3E%3C/head%3E%3C
 
 As we can see here, the injected alert box contains all details from within our earlier POST request:
 
-<img width="1009" height="608" alt="image" src="https://github.com/user-attachments/assets/df0b8463-8be7-4ab9-a7a8-e8aeb45dcc5e" />
+<img  alt="image" src="https://github.com/user-attachments/assets/df0b8463-8be7-4ab9-a7a8-e8aeb45dcc5e" />
 
 And below the resulting code being injected into the page for rendering:
 
-<img width="964" height="215" alt="image" src="https://github.com/user-attachments/assets/13b78f91-0f4f-44a3-9a57-314c0352320d" />
+<img  alt="image" src="https://github.com/user-attachments/assets/13b78f91-0f4f-44a3-9a57-314c0352320d" />
 
 And finally, catching the resulting call back to a simple netcat listener on the 192.168.1.10 host.
 
-<img width="1080" height="356" alt="image" src="https://github.com/user-attachments/assets/b9b02e19-d486-4586-a96a-21a8cbe22137" />
+<img  alt="image" src="https://github.com/user-attachments/assets/b9b02e19-d486-4586-a96a-21a8cbe22137" />
 
 While reflected Cross Site Scripting is bad, let's hope we don't also find Stored Cross Site Scripting.
 
@@ -323,14 +323,14 @@ Steps To Reproduce:
    ```
 4. Click Apply.
 
-<img width="1813" height="696" alt="image" src="https://github.com/user-attachments/assets/339bb0d0-8958-476d-967c-606410ca00af" />
+<img  alt="image" src="https://github.com/user-attachments/assets/339bb0d0-8958-476d-967c-606410ca00af" />
 
 There was found to be a hard limit of 20 chars in this text box, however this can trivially be bypassed by loading an external file with something like:
 
 ```
 <img/src=//test.ab>
 ```
-<img width="1919" height="892" alt="image" src="https://github.com/user-attachments/assets/54dba6b1-4077-4294-9656-226be68d83c0" />
+<img  alt="image" src="https://github.com/user-attachments/assets/54dba6b1-4077-4294-9656-226be68d83c0" />
 
 # **Username Field Stored Cross-site Scripting**
 
@@ -361,7 +361,7 @@ Toward the end of the initial research we also searched for the following not ex
 
 However, it did return something which could be totally innocent, but what is more interesting, is once again there is no reference to this feature:
 
-<img width="457" height="73" alt="image" src="https://github.com/user-attachments/assets/b3cd19c8-8603-44dc-b57b-bb050fe29f77" />
+<img  alt="image" src="https://github.com/user-attachments/assets/b3cd19c8-8603-44dc-b57b-bb050fe29f77" />
 
 There is also an 'Update' feature on the web GUI, which looks like it can be manipulated in a similar way to our backup vulnerability; but instead be used to publish something to the OS. I have purposefully left this to last because frankly it might brick the device if it doesn't do what we suspect it might!
 
