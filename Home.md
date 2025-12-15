@@ -36,6 +36,9 @@ The firmware provided directly from download off the vendors sits is a raw data 
 
 Starting with a simple review of the firmware using binwalk we quickly see the tool has trouble with identifying anything meaningful within the firmware, there are no distinct file systems visible and we end up with what appears to be the detection of multiple 'RAR archives'. These were confirmed manually in a hex editor by searching for magic bytes relating to the rar format (52 61 72 21 1A 07 00). Sure enough there were multiple hits on this that matched the number of binwalk findings. Each of these rar files extracted to a hard coded .Temp location (not a directory, a file). 
 
+<img alt="image" src="https://github.com/user-attachments/assets/4d15a0e2-4ffd-4f22-95b6-292e1e762992" />
+
+
 <img alt="image" src="https://github.com/user-attachments/assets/2ba2014d-0fe3-4bcf-80e2-f26d61c7f17a" />
 
 Multiple attempts were made from here to extract the 'archives' using common compression/decompression tools, in the off chance these might be RAR files or even 'part' files that we could combine. We firstly attempted to join them as 'parts' and extract the resulting files:
