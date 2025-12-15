@@ -54,19 +54,22 @@ This gave us a number of 'part' files that we hoped were linked. Attempts to unr
 unrar x part_1.rar
 ```
 
-Extracting the resultant set of part files gave us the following error using RAR:
+This can be demonstrated in the following screenshot, note the extraction to the .temp file as well:
 
-`No files to extract`
+<img alt="image" src="https://github.com/user-attachments/assets/e7c981af-7582-4d7b-a50a-26ba62b937f8" />
 
-There were similar issues observed with other compression/decompression tools such as zip, gzip, 7z among others confirming this needed a different approach to identify more information about the firmware.
 
 # Carving and Guess Work
 
-Looking at the offset addresses we next made an attempt to combine these chunks again using `dd`, while this was never likely to give us a finished product, it might at least give us something readable and reversible as a starting point to work with that might come in useful later when we start testing against the CLI administration interface and Web based administrative GUI.
+Attempts to automate decompression by assuming the carved files were elegantly linked failed, reading the output on matches for the magic bytes for rar signatures we can see there is a reference to rar and to an extraction location (.temp), but no CRC, size or other supporting data that would have helped binwalk or any other automated process to be able to handle this automatically. 
+
+Looking at the offset addresses in the binwalk output we next made an attempt to combine these chunks manually using `dd`, while this was never likely to give us a finished product, it might at least give us something readable and reversible as a starting point to work with that might come in useful later when we start testing against the CLI administration interface and Web based administrative GUI.
 
 We ended up doing the following to take the chunks, unrar them before eventually combining them again on the off chance this might yield some insightful results:
 
 `for f in (ls chunk_*.rar | sort -V); do unrar p -inul "f" done > full_firmware.bin`
+
+This resulted in a 400mb file with spades of repetition noise which meant it was very difficult to read and was distinctly unusable, while this clearly was not the expected outcome it did give us some pointers.
 
 When the full_firmware.bin file had been constructed, we once again ran binwalk over the resultant file:
 
@@ -76,9 +79,11 @@ As we can see this approach enabled binwalk to at least identify something more 
 
 VxWorks is a real-time operating system (RTOS) that is popular in embedded systems due to it's speed and size, while this doesn't give us much to investigate directly outside of confirming it was not vulnerable to a number of the known and recent (2019) sets of vulnerabilities released including the URGENT/11 vulnerability (https://www.windriver.com/security/announcements/tcp-ip-network-stack-ipnet-urgent11), it did provide us with an explanation as to why there were not many references to file systems and other such common artefacts that we might expect to see in larger firmware samples.
 
-Given the devices size, type and realtek based chipset combined with VxWorks as a base OS, it is feasible that these devices use flash storage on the hardware rather than a recognisable file system for storage of data, which may help explain some of the results thus far and also gives us some valuable information as to potential locations for credential storage and CLI/Web access management; aside from the obvious flash storage goldmine potential, there is a patchy history of hard coding sensitive data into the firmware as a way of short cutting more secure methods of authentication.
+The references to multiple 'rar' files in the original compressed binwalk output and the reference in the hex editor when searching for magic bytes all of a sudden made more sense when we did some further reversing on the start up operations of the firmware/switch. It appears to have a staged/modular approach to decompression that it makes use of during startup for the purposes of speed. 
 
-Some quick searches using the strings tool revealed some highly repetitive data for whatever interesting string we searched for, this looked like a bit of an issue with how we were decompressing and reconstructing the data, and indeed on closer inspection it would seem that we had repeating references to the same sections.
+Given the devices size, type and realtek based chipset combined with VxWorks as a base OS, it is feasible that these devices use flash storage on the hardware rather than a recognisable file system for storage of data, which may help explain some of the results thus far and also gives us some valuable information as to potential locations for credential storage and CLI/Web access management; aside from the obvious flash storage goldmine potential, there is a patchy history of hard coding sensitive data into the firmware as a way of short cutting more secure methods of authentication when using an RTOS, so this would be an area of focus for us. 
+
+Some quick searches using the strings tool revealed some highly repetitive data for whatever interesting string we searched for, this looked like a bit of an issue with how we were decompressing and reconstructing the data, and indeed on closer inspection it would seem that we had repeating references to the same sections in a multitude of cases. 
 
 ```
 ....snip....
@@ -87,9 +92,9 @@ Some quick searches using the strings tool revealed some highly repetitive data 
 ....snip....
 ```
 
-To get around this we wrote another script to utilise `dd` once again against our extracted 'full_firmware.bin' file to make sure we were only extracting one copy of each and could separate them for individual analysis if they were different. In this case, they were not but it did give us a much more targeted sample to work from.
+With the understanding this was likely more of a staged/modular process of unpacking we went back to the start and simply ran 'unrar' on the original compressed file which resulted in a clean 20mb file that had none of the repetition and actually loaded successfully in a decompiler. A bit of a round trip to get to something quite simple, I wish we did that sooner..but the context was important and it led us to look at how the firmware and switch decompress on startup, which is valuable insight. 
 
-We could now return to our strings commands to do some further analysis and gather further data that may be of use later on, at this point it is largely educated guess work to being uncovering interesting data. Personally i tend to start with my end goals and work backwards, as such I look for evidence or suggestion of the presence of:
+We could now return to our strings commands to do some further analysis and gather further data that may be of use later on, at this point it is largely educated guess work to begin uncovering interesting data. Personally i tend to start with my end goals and work backwards, as such I look for evidence or suggestion of the presence of:
 
 * Flash memory locations
 * Hidden modes/features
@@ -117,7 +122,7 @@ Next up I checked for other evidence of a 'diagnosis' type of interface/mode:
 
 Again we get some nice hits here that not only give us commands to run on the CLI but also the command descriptions. The reference to a diagnosis 'mode' in particular points toward this having potential to be some form of factory/vendor access.
 
-Beyond this, there seemed to be a number of references to certificates and private keys throughout the binary that we observed in out binwalk output. We wrote a small script in python to search through any offsets where these were identified to extract and then move them to a new directory for inspection:
+Beyond this, there seemed to be a number of references to certificates and private keys throughout the binary that we observed in our binwalk output. We wrote a small script in python to search through any offsets where these were identified to extract and then move them to a new directory for inspection:
 
 <img alt="image" src="https://github.com/user-attachments/assets/abc315dc-9458-4ab6-b869-0d253b8fa98a" />
 
@@ -127,11 +132,13 @@ One PEM file did have an identity field filled out (the others did not) that hin
 
 <img alt="image" src="https://github.com/user-attachments/assets/21417e0a-59c5-4c8f-88a8-553922966a80" />
 
-It is not clear however how or where this would be used; within the firmware webGUI and CLi there is no reference to MQTT functionality for this particular switch (at the higher user levels anyway, more on this later). It could be a default/placeholder certificate included in the OS that is never actually used for anything. We will conduct further research in this area in the future, but for now this is somewhat of a dead end for our goals.
+It seems on startup this might be used for MQTT communication to an endpoint (www.bdcom.com.cn), which would be a somewhat dangerous practice, the firmware reversing indicated the key may be being used in similar address space to that of the MQTT service and with references to www.bdcom.com.cn. However, on startup and through an extended period (1 week) of monitoring, not evidence could be found of the switch actually calling out to this location. 
+
+It is suspected this is either a false positive or part of a place holder configuration that doesn't actually ever get called or used in this model. 
 
 # Usernames?
 
-When reviewing the kernel.bin file with strings, one of the early data gathering strings we searched for was 'bdcom'.
+When reviewing the decompressed full_firmware.bin file with strings, one of the early data gathering strings we searched for was 'bdcom'.
 
 FS.com are known to whitelabel such hardware so we suspected this might make for an interesting initial search term:
 
@@ -159,7 +166,7 @@ In light of this we wrote a script to get the offset of this data and also grab 
 context=...........core_dump_write_crashInfo_cb....core_dump_write_misc_cb.........core_dump_period_log....core_dump_write_log_cb..jishenzhou2!@#$@#%$^$%^&)(&(_+ajsdluasdb5nq457q67bdcomqm8v67vq486zhaominzheng1$%@#$%@^$%&$%^*^&GH^&^&#$#@$DSSGFHGJHCSdgerdsunxi0...........................................................................................................................`
 ```
 
-The references to core_dump_write and core_dump_log_write here could be a clue. Perhaps a coredump log included within the firmware at the point of build or test? We ran a series of tests with these usernames from here in the hope some of these may be recognised accounts that we could authenticate to SSH or Telent etc with, but once again these efforts were fruitless.
+The references to core_dump_write and core_dump_log_write here could be a clue. Perhaps a coredump log included within the firmware at the point of build. We ran a series of tests with these usernames from here in the hope some of these may be recognised accounts that we could authenticate to SSH or Telent etc with, but once again these efforts were fruitless.
 
 Also of note was the following result:
 
@@ -167,7 +174,7 @@ Also of note was the following result:
 1fde08 bdcom312
 ```
 
-This looks for all the world like a password of some sort, perhaps for the earlier identified bdcom user? again this proved to be fruitless and for now anyway, it's purpose remains a bit of a mystery.
+This looks for all the world like a password of some sort, perhaps for the earlier identified bdcom user? again this proved to be fruitless and for now anyway, it's purpose remains a bit of a mystery as it was not referenced by any other parts of the firmware during reversing. 
 
 # SSH Access and Command Review
 
@@ -175,7 +182,7 @@ SSH access to the host will be very familiar to anyone who has ever configured a
 
 <img alt="image" src="https://github.com/user-attachments/assets/9c9c03d0-e98d-4845-bead-b7621bba2e9b" />
 
-I wondered if we could get to the previously identified diagnosis or realtek shells from this menu, however both were 'unknown commands' from here.
+I wondered if we could get to the previously identified diagnosis or realtek shells from this menu, however both were 'unknown commands' from here and the vendors documentation did not have any reference to their existence either. 
 
 Elevating our priviledges with 'enable' drops us into a much more interesting location with more features:
 
