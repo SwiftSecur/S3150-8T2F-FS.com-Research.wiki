@@ -1,5 +1,7 @@
 **This publication details the initial high level findings from the early stages of assessment using the most basic of tools. A follow up paper on the lower level assessments and detailed reversing will be published in due course**
 
+<img alt="edited-photo" src="https://github.com/user-attachments/assets/d41c1d52-e454-4b6f-aa61-ce7e34388dca" />
+
 # Introduction
 
 The aim of this research was to identify security based issues within a range of switches manufactured by 'FS.COM Innovation LTD'. After working with several of the vendors enterprise level switches a number of quirks were noted within the web GUI administrative interface, CLI and firmware packaging that warranted further inspection under research conditions.
